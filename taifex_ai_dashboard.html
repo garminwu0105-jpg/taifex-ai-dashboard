@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><title>台指期 AI 交易分析中心</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--muted:#91a2b8;--line:#26364b;--green:#36d399;--red:#fb7185;--blue:#7db7ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#e7eef8;font:15px/1.55 system-ui,-apple-system,"Noto Sans TC",sans-serif}
+header{padding:21px 16px;background:linear-gradient(135deg,#14243a,#101827);border-bottom:1px solid var(--line)}.wrap{max-width:1050px;margin:auto;padding:0 14px}h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:0 0 12px}.muted,.sub{color:var(--muted);font-size:12px}
+.pill{display:inline-block;border:1px solid #8b6d2d;color:#f6cf75;border-radius:20px;padding:3px 9px;font-size:11px;margin-top:9px}
+main{padding:16px 0 36px}.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;min-width:0}.s8{grid-column:span 8}.s4{grid-column:span 4}.s6{grid-column:span 6}.s12{grid-column:span 12}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.price{font-size:26px;font-weight:750}.tag{font-size:11px;background:#26364b;color:#c5d3e4;border-radius:7px;padding:3px 8px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:13px}.kpi{background:#0d1726;border-radius:10px;padding:10px}.kpi small{color:var(--muted)}.kpi b{display:block;font-size:17px}
+.field{width:100%;background:#0b1422;color:#e7eef8;border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit}label{display:block;color:var(--muted);font-size:12px;margin:10px 0 5px}
+button,.linkbtn{display:inline-block;border:0;border-radius:9px;padding:10px 13px;background:#2563eb;color:white;text-decoration:none;font-weight:650;font-size:13px;cursor:pointer}.secondary{background:#26364b;color:#e7eef8}
+canvas{width:100%;height:200px;display:block;background:#0d1726;border-radius:10px;margin-top:12px}.notice{font-size:12px;color:#d8c28d;border-left:3px solid #d6a84b;padding:9px 11px;background:#1b2430;border-radius:5px}
+.signal{font-weight:700}.yellow{color:#f6cf75}.green{color:var(--green)}.red{color:var(--red)}ul{margin:8px 0 0;padding-left:18px;color:#c8d5e5}li{margin:5px 0}a{color:#8fc1ff}footer{font-size:11px;color:var(--muted);margin-top:15px}
+@media(max-width:700px){.s8,.s4,.s6{grid-column:span 12}.price{font-size:23px}}
+</style></head>
+<body>
+<header><div class="wrap"><h1>台指期 AI 交易分析中心</h1><div class="sub">小型臺指期 MTX｜當沖＋波段｜手機版</div><span class="pill" id="status">尚未載入行情｜不顯示虛構即時價</span></div></header>
+<main class="wrap"><div class="grid">
+<section class="card s8"><div class="row"><h2>行情與歷史走勢</h2><span class="tag">官方來源／CSV 匯入</span></div>
+<div class="price" id="last">—</div><div class="muted" id="quoteMeta">請從官方來源查閱行情，或匯入歷史 OHLC CSV。</div>
+<div class="kpis"><div class="kpi"><small>資料最新日期</small><b id="date">—</b></div><div class="kpi"><small>MA5</small><b id="ma5">—</b></div><div class="kpi"><small>MA20</small><b id="ma20">—</b></div></div>
+<canvas id="chart" width="900" height="240"></canvas></section>
+<section class="card s4"><h2>官方行情與資料</h2>
+<p class="muted">期交所網站提供行情瀏覽；其公開 OpenAPI 可查詢每日行情，但不是盤中即時 API。</p>
+<a class="linkbtn" href="https://mis.taifex.com.tw/futures/" target="_blank" rel="noopener">開啟期交所行情</a>
+<a class="linkbtn secondary" style="margin-top:8px" href="https://openapi.taifex.com.tw/" target="_blank" rel="noopener">官方 OpenAPI 文件</a>
+<a class="linkbtn secondary" style="margin-top:8px" href="https://www.taifex.com.tw/cht/3/futDailyMarketReport" target="_blank" rel="noopener">期貨每日行情</a>
+<label>匯入 CSV（日期、開盤、最高、最低、收盤、成交量）</label><input class="field" id="csv" type="file" accept=".csv,text/csv">
+<div class="muted" style="margin-top:7px">支援常見英文欄名 date/open/high/low/close/volume，或中文欄名：日期、開盤價、最高價、最低價、最後成交價、合計成交量。</div>
+</section>
+<section class="card s6"><h2>技術狀態</h2><div class="signal yellow" id="bias">等待足夠資料</div><ul id="tech"><li>匯入至少 20 筆日線資料後，顯示均線趨勢與區間。</li><li>單一報價不足以產生交易訊號。</li></ul></section>
+<section class="card s6"><h2>關鍵區間（歷史資料推算）</h2><div class="kpis"><div class="kpi"><small>近 20 筆高點</small><b id="resist">—</b></div><div class="kpi"><small>近 20 筆低點</small><b id="support">—</b></div><div class="kpi"><small>樣本筆數</small><b id="count">0</b></div></div><p class="muted">歷史高低點僅為觀察區，不等於保證有效的支撐／壓力。</p></section>
+<section class="card s6"><h2>當沖計畫</h2><div class="notice">本版本未取得即時盤中 K 線與成交量，不會自動給出即時進場價。</div><label>多方觸發條件</label><input class="field" placeholder="例如：價格站回 VWAP 並突破早盤高點"><label>空方觸發條件</label><input class="field" placeholder="例如：跌破 VWAP 且反彈無法站回"><label>單筆最大可承受損失（元）</label><input class="field" type="number" placeholder="自行設定"></section>
+<section class="card s6"><h2>波段計畫</h2><label>觀察週期</label><select class="field"><option>日線＋60 分 K</option><option>週線＋日線</option></select><label>進場條件</label><input class="field" placeholder="依趨勢與風險報酬比制定"><label>策略失效條件</label><input class="field" placeholder="例如：收盤跌破關鍵支撐"><label>預設風險報酬比</label><select class="field"><option>至少 1：2</option><option>至少 1：1.5</option><option>自訂</option></select></section>
+<section class="card s12"><h2>每日檢查</h2><div class="grid"><div class="s4"><b>外部市場</b><ul><li>美股、費半、台積電 ADR</li><li>重要經濟數據與事件</li></ul></div><div class="s4"><b>期貨結構</b><ul><li>日盤／夜盤分開觀察</li><li>近月與次月、換月風險</li><li>成交量與未平倉變化</li></ul></div><div class="s4"><b>風險控管</b><ul><li>先設停損再考慮進場</li><li>不追價、不攤平、不硬做</li><li>資料延遲或缺漏時停止訊號</li></ul></div></div></section>
+</div><footer>此版本是可部署的靜態前端工具。期交所官方網站提供瀏覽用行情，並明確說明其網站並非供程式開發介接的即時行情 API。CSV 匯入僅供歷史資料分析。正式自動更新需另接合法授權的資料服務與安全後端。期貨具槓桿風險，本工具不構成投資建議。</footer></main>
+<script>
+let rows=[];
+function norm(s){return String(s||'').trim().toLowerCase().replace(/[\\s_()（）％%]/g,'')}
+function parseNum(v){let n=Number(String(v??'').replace(/,/g,''));return Number.isFinite(n)?n:null}
+function draw(data){const c=document.getElementById('chart'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.strokeStyle='#26364b';for(let i=1;i<5;i++){let y=i*c.height/5;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(c.width,y);ctx.stroke()}if(!data.length){ctx.fillStyle='#91a2b8';ctx.textAlign='center';ctx.fillText('匯入 CSV 後顯示收盤走勢',c.width/2,c.height/2);return}
+let vals=data.map(r=>r.close),min=Math.min(...vals),max=Math.max(...vals),range=max-min||1;ctx.strokeStyle='#7db7ff';ctx.lineWidth=2;ctx.beginPath();vals.forEach((v,i)=>{let x=20+i*(c.width-40)/Math.max(1,vals.length-1),y=c.height-18-(v-min)/range*(c.height-38);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();}
+function moving(a,n){let z=a.slice(-n);return z.length<n?null:z.reduce((s,x)=>s+x.close,0)/n}
+function show(){if(!rows.length)return;let r=rows[rows.length-1],a5=moving(rows,5),a20=moving(rows,20),recent=rows.slice(-20);document.getElementById('last').textContent=r.close.toLocaleString('zh-TW');document.getElementById('date').textContent=r.date||'—';document.getElementById('ma5').textContent=a5?Math.round(a5).toLocaleString('zh-TW'):'資料不足';document.getElementById('ma20').textContent=a20?Math.round(a20).toLocaleString('zh-TW'):'資料不足';document.getElementById('resist').textContent=Math.max(...recent.map(x=>x.high)).toLocaleString('zh-TW');document.getElementById('support').textContent=Math.min(...recent.map(x=>x.low)).toLocaleString('zh-TW');document.getElementById('count').textContent=rows.length;document.getElementById('quoteMeta').textContent='CSV 匯入歷史資料｜最新一筆：'+(r.date||'日期未提供')+'｜不是即時行情';let bias='資料不足，維持觀望';if(a5&&a20)bias=a5>a20?'短期均線高於中期均線（偏多觀察）':a5<a20?'短期均線低於中期均線（偏空觀察）':'均線接近（區間觀察）';document.getElementById('bias').textContent=bias;document.getElementById('tech').innerHTML='<li>MA5：'+(a5?Math.round(a5):'不足')+'</li><li>MA20：'+(a20?Math.round(a20):'不足')+'</li><li>僅為日線歷史趨勢篩選，不能作為盤中下單訊號。</li>';document.getElementById('status').textContent='已載入 '+rows.length+' 筆 CSV 歷史資料';draw(rows)}
+document.getElementById('csv').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;let t=await f.text(),lines=t.replace(/^\\uFEFF/,'').trim().split(/\\r?\\n/);if(lines.length<2){alert('CSV 沒有足夠資料');return}let sep=lines[0].includes(';')?';':',';let heads=lines[0].split(sep).map(norm);function idx(names){return heads.findIndex(h=>names.some(n=>h===norm(n)||h.includes(norm(n))))}let ix={date:idx(['date','日期','交易日期']),open:idx(['open','開盤','開盤價']),high:idx(['high','最高','最高價']),low:idx(['low','最低','最低價']),close:idx(['close','收盤','收盤價','最後成交價']),volume:idx(['volume','成交量','合計成交量'])};if(ix.close<0||ix.high<0||ix.low<0){alert('找不到收盤、最高、最低欄位。請使用標準 OHLC CSV。');return}rows=lines.slice(1).map(line=>{let a=line.split(sep);return{date:ix.date>=0?a[ix.date]:'',open:ix.open>=0?parseNum(a[ix.open]):null,high:parseNum(a[ix.high]),low:parseNum(a[ix.low]),close:parseNum(a[ix.close]),volume:ix.volume>=0?parseNum(a[ix.volume]):null}}).filter(r=>r.close!==null&&r.high!==null&&r.low!==null);if(!rows.length){alert('無法讀取有效 OHLC 資料');return}show()});
+draw([]);
+</script></body></html>
